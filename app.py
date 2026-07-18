@@ -74,12 +74,59 @@ if jd_mode == "Pick a default role":
     picked = st.sidebar.selectbox("Role", role_names)
     jd = next(j for j in DEFAULT_JDS if j["role"] == picked)
 else:
-    raw_jd_text = st.sidebar.text_area("Paste raw JD text", height=200,
+    raw_jd_text = st.sidebar.text_area("Paste raw JD text", height=150,
                                         placeholder="e.g. Looking for a Backend Developer. Required: Node.js, REST API, SQL. Preferred: Docker, JWT. Minimum 6.5 CGPA. 3 slots.")
+    
+    # State synchronization to prevent resetting manual adjustments on rerun
+    if "last_raw_jd_text" not in st.session_state:
+        st.session_state.last_raw_jd_text = ""
+    if "custom_role" not in st.session_state:
+        st.session_state.custom_role = "Custom Role"
+    if "custom_slots" not in st.session_state:
+        st.session_state.custom_slots = 3
+    if "custom_cgpa" not in st.session_state:
+        st.session_state.custom_cgpa = 6.0
+    if "custom_req_skills" not in st.session_state:
+        st.session_state.custom_req_skills = []
+    if "custom_pref_skills" not in st.session_state:
+        st.session_state.custom_pref_skills = []
+        
+    current_raw = raw_jd_text.strip()
+    if current_raw != st.session_state.last_raw_jd_text:
+        st.session_state.last_raw_jd_text = current_raw
+        if current_raw:
+            parsed_jd = parse_jd_text(raw_jd_text)
+            st.session_state.custom_role = parsed_jd.get("role", "Custom Role")
+            st.session_state.custom_slots = parsed_jd.get("slots", 3)
+            st.session_state.custom_cgpa = parsed_jd.get("cgpa_min", 6.0)
+            st.session_state.custom_req_skills = parsed_jd.get("required_skills", [])
+            st.session_state.custom_pref_skills = parsed_jd.get("preferred_skills", [])
+
+    st.sidebar.markdown("##### ⚙️ Adjust JD Specifications")
+    
+    custom_role = st.sidebar.text_input("Role Name", key="custom_role")
+    custom_slots = st.sidebar.number_input("Slots (Shortlist Limit)", min_value=1, max_value=100, step=1, key="custom_slots")
+    custom_cgpa = st.sidebar.number_input("Minimum CGPA", min_value=0.0, max_value=10.0, step=0.1, key="custom_cgpa")
+    
+    all_skills = sorted(list(SKILL_SYNONYMS.keys()))
+    st.session_state.custom_req_skills = [s for s in st.session_state.custom_req_skills if s in all_skills]
+    st.session_state.custom_pref_skills = [s for s in st.session_state.custom_pref_skills if s in all_skills]
+    
+    custom_req_skills = st.sidebar.multiselect("Required Skills", all_skills, key="custom_req_skills")
+    custom_pref_skills = st.sidebar.multiselect("Preferred Skills", all_skills, key="custom_pref_skills")
+    
     custom_cutoff = st.sidebar.slider("Minimum Score Cutoff", 0.0, 100.0, 70.0, step=5.0, help="Candidates scoring below this cutoff go to the Reserve list.")
-    jd = parse_jd_text(raw_jd_text) if raw_jd_text.strip() else None
-    if jd:
-        jd["min_score_cutoff"] = custom_cutoff
+    
+    # Build the active JD from state
+    jd = {
+        "role": custom_role,
+        "required_skills": custom_req_skills,
+        "or_groups": [],
+        "preferred_skills": custom_pref_skills,
+        "cgpa_min": custom_cgpa,
+        "slots": custom_slots,
+        "min_score_cutoff": custom_cutoff
+    }
 
 # Auto-re-score if JD changes and candidates are loaded
 if st.session_state.candidates is not None and jd is not None:
