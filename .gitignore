@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.gemini/
+.DS_Store
+.vscode/
+.agents/
+*.csv
+*.pdf
+*.docx
+*.txt
+*.xml
+*.mmcif
+*.cif
+*.pdb
