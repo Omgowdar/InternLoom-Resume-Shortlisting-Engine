@@ -180,17 +180,25 @@ def shortlist_for_jd(candidates: list, jd: dict):
     failed = [c for c in candidates if get_final_score(c) is None]
 
     scored.sort(key=get_final_score, reverse=True)
-    slots = jd["slots"]
-
-    shortlist = scored[:slots]
-    reserve = scored[slots:]
+    
+    min_cutoff = jd.get("min_score_cutoff")
+    if min_cutoff is not None:
+        shortlist = [c for c in scored if get_final_score(c) >= min_cutoff]
+        reserve = [c for c in scored if get_final_score(c) < min_cutoff]
+        slots = len(shortlist)
+        cutoff_used = min_cutoff
+    else:
+        slots = jd["slots"]
+        shortlist = scored[:slots]
+        reserve = scored[slots:]
+        cutoff_used = get_final_score(shortlist[-1]) if shortlist else None
 
     return {
         "role": jd["role"],
         "slots": slots,
         "candidates_evaluated": len(candidates),
         "shortlisted": len(shortlist),
-        "score_cutoff_used": get_final_score(shortlist[-1]) if shortlist else None,
+        "score_cutoff_used": cutoff_used,
         "parse_failures": len(failed),
         "shortlist": shortlist,
         "reserve": reserve,

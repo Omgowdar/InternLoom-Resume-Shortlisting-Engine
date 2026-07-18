@@ -76,7 +76,10 @@ if jd_mode == "Pick a default role":
 else:
     raw_jd_text = st.sidebar.text_area("Paste raw JD text", height=200,
                                         placeholder="e.g. Looking for a Backend Developer. Required: Node.js, REST API, SQL. Preferred: Docker, JWT. Minimum 6.5 CGPA. 3 slots.")
+    custom_cutoff = st.sidebar.slider("Minimum Score Cutoff", 0.0, 100.0, 70.0, step=5.0, help="Candidates scoring below this cutoff go to the Reserve list.")
     jd = parse_jd_text(raw_jd_text) if raw_jd_text.strip() else None
+    if jd:
+        jd["min_score_cutoff"] = custom_cutoff
 
 # Auto-re-score if JD changes and candidates are loaded
 if st.session_state.candidates is not None and jd is not None:
