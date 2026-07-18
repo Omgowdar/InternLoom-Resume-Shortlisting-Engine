@@ -78,6 +78,20 @@ else:
                                         placeholder="e.g. Looking for a Backend Developer. Required: Node.js, REST API, SQL. Preferred: Docker, JWT. Minimum 6.5 CGPA. 3 slots.")
     jd = parse_jd_text(raw_jd_text) if raw_jd_text.strip() else None
 
+# Auto-re-score if JD changes and candidates are loaded
+if st.session_state.candidates is not None and jd is not None:
+    import json
+    current_jd_json = json.dumps(jd, sort_keys=True)
+    session_jd_json = json.dumps(st.session_state.jd, sort_keys=True) if st.session_state.jd else ""
+    
+    if current_jd_json != session_jd_json:
+        for c in st.session_state.candidates:
+            c["score_result"] = score_candidate(c["fields"], jd, c["parse_status"])
+            
+        st.session_state.jd = jd
+        st.session_state.result = shortlist_for_jd(st.session_state.candidates, jd)
+        st.rerun()
+
 if jd:
     with st.sidebar.expander("Parsed JD (what the engine will score against)"):
         st.json(jd)
