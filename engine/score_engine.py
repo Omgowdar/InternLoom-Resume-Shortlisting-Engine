@@ -182,13 +182,18 @@ def shortlist_for_jd(candidates: list, jd: dict):
     scored.sort(key=get_final_score, reverse=True)
     
     min_cutoff = jd.get("min_score_cutoff")
+    slots = jd.get("slots", 3)
     if min_cutoff is not None:
-        shortlist = [c for c in scored if get_final_score(c) >= min_cutoff]
-        reserve = [c for c in scored if get_final_score(c) < min_cutoff]
-        slots = len(shortlist)
+        eligible = [c for c in scored if get_final_score(c) >= min_cutoff]
+        non_eligible = [c for c in scored if get_final_score(c) < min_cutoff]
+        
+        # Sort eligible candidates
+        eligible.sort(key=get_final_score, reverse=True)
+        
+        shortlist = eligible[:slots]
+        reserve = eligible[slots:] + non_eligible
         cutoff_used = min_cutoff
     else:
-        slots = jd["slots"]
         shortlist = scored[:slots]
         reserve = scored[slots:]
         cutoff_used = get_final_score(shortlist[-1]) if shortlist else None
